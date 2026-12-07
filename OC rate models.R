@@ -27,10 +27,10 @@ dat<-blk %>%
 dat$ICB_NAME<-str_replace(dat$ICB_NAME, "INTEGRATED CARE BOARD", "")
 dat$ICB_NAME<-str_replace(dat$ICB_NAME, "NHS ", "")
 
-dat$urban_z <- scale(dat$urban_score)
-dat$GP_z <- scale(dat$GP)
-dat$female_z <- scale(dat$female)
-dat$white_z <- scale(dat$white)
+dat$urban_z <- as.numeric(scale(dat$urban_score))
+dat$GP_z <- as.numeric(scale(dat$GP))
+dat$female_z <- as.numeric(scale(dat$female))
+dat$white_z <- as.numeric(scale(dat$white))
 
 n=0
 av<-list()
@@ -49,7 +49,7 @@ for(a in cols) {
   print(n)
   
   dat$x<-dat[[a]]
-  dat$DERA_c <- scale(dat$x, scale = FALSE) # centred
+  dat$DERA_c <- as.numeric(scale(dat$x, scale = FALSE)) # centred
 
   mod<-glmmTMB(oc_total ~ DERA_c+urban_z+female_z+white_z+GP_z+
                  offset(log(patients)) +
@@ -105,7 +105,7 @@ for(a in cols) {
     model = mod2,
     score = seq(
       min(10, na.rm = TRUE),
-      max(70, na.rm = TRUE),
+      max(60, na.rm = TRUE),
       length.out = 100
     ),
     ICB_NAME = unique(dat$ICB_NAME),
@@ -115,7 +115,7 @@ for(a in cols) {
     patients=1000,
     GP=mean(dat$GP,na.rm=T)
   ) %>%
-    mutate( DERA_c= scale(score, scale = FALSE),
+    mutate( DERA_c= score-mean(dat$x),
             female_z= scale(female, scale = FALSE),
             white_z= scale(white, scale = FALSE),
             urban_z= scale(urban_score, scale = FALSE),
