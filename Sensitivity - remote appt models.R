@@ -53,39 +53,43 @@ for(a in cols) {
   dat$x<-dat[[a]]
   dat$DERA_c <- scale(dat$x, scale = FALSE) # centred
   
-  mod<-glmmTMB(cbind(remote2, appts - remote2) ~ DERA_c+urban_z+female_z+white_z+GP_z+
-               (1|ICB_NAME),
-             family = binomial,
-             data = dat)
-  mod2<-glmmTMB(cbind(remote2, appts - remote2) ~ DERA_c+urban_z+female_z+white_z+GP_z+
-                (DERA_c|ICB_NAME),
-              family = binomial,
-              data = dat)
-  test<-data.frame(anova(mod2, mod, test="Chisq")) 
-  test$dera<-a
 
-  vc<-(VarCorr(mod2)$cond$ICB_NAME) 
-  var <- data.frame(
-    effect = c("Intercept", "DERA_c"),
-    SD = attr(vc, "stddev"),
-    variance = attr(vc, "stddev")^2)
-  var$corr_with_intercept <- c(1,attr(vc, "correlation")[2,1])
-  # Wald CI estimates initially on log scale; look at first two thetas
-  theta <-  as.data.frame(summary(TMB::sdreport(mod2$obj)))
-  theta<-theta[grepl("^theta", rownames(theta)), ]
-  theta$lwr<-exp(theta$Estimate-1.96*theta$`Std. Error`)
-  theta$upr<-exp(theta$Estimate+1.96*theta$`Std. Error`)
-  var$lwr<-theta$lwr[1:2]
-  var$upr<-theta$upr[1:2]
-  var$dera<-a
+  fit_bin <- glmmTMB(cbind(remote2, appts - remote2) ~ DERA_c + urban_z + female_z +
+                       white_z + GP_z + (1 | ICB_NAME), family = binomial, data = dat)
   
+  mod2<-glmmTMB(cbind(remote2, appts - remote2) ~ 
+                 DERA_c+urban_z+female_z+white_z+GP_z+
+                 (1|ICB_NAME),
+               family = betabinomial,
+               start = list(beta = fixef(fit_bin)$cond, betadisp = log(100)),
+               control = glmmTMBControl(optimizer = optim, optArgs = list(method = "BFGS")),
+               data = dat)
+
+
+
   inc10<-data.frame(inc10=exp(10 * fixef(mod2)$cond["DERA_c"])) 
   
   out<-broom.mixed::tidy(mod2) %>%
     filter(effect=="fixed", term!="(Intercept)") %>%select(-c(effect, group, statistic)) %>%
     mutate(dera=a)
+
+  vc <- VarCorr(mod2)$cond$ICB_NAME
+  var <- data.frame(
+    effect = "(Intercept)",
+    SD = as.numeric(attr(vc, "stddev")),
+    variance = as.numeric(attr(vc, "stddev"))^2,
+    stringsAsFactors = FALSE
+  )
+  sdr <- TMB::sdreport(mod2$obj)
+  theta <- as.data.frame(summary(sdr))
+  theta <- theta[grepl("^theta", rownames(theta)), , drop = FALSE]
+  var$sd_lwr <- exp(theta$Estimate[1] - 1.96 * theta$`Std. Error`[1])
+  var$sd_upr <- exp(theta$Estimate[1] + 1.96 * theta$`Std. Error`[1])
+  var$var_lwr <- var$sd_lwr^2
+  var$var_upr <- var$sd_upr^2
+  var$term <- "ri_only"
   
-  av[[n]] <- test
+
   empty[[n]]<- out
   varc[[n]]<-var
   inc[[n]]<-inc10
