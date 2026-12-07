@@ -53,12 +53,13 @@ dat<-blk%>%filter(!is.na(white), !is.na(GP))
 dat$ICB_NAME<-str_replace(dat$ICB_NAME, "INTEGRATED CARE BOARD", "")
 dat$ICB_NAME<-str_replace(dat$ICB_NAME, "NHS ", "")
 
-dat$DERA_c <- scale(dat$DERA_SCORE, scale = FALSE) # centred
-dat$vc_perc_c <- scale(dat$vc_perc, scale = FALSE) # centred
-dat$urban_z <- scale(dat$urban_score)
-dat$GP_z <- scale(dat$GP)
-dat$female_z <- scale(dat$female)
-dat$white_z <- scale(dat$white)
+dat$DERA_c <- as.numeric(scale(dat$DERA_SCORE, scale = FALSE)) 
+dat$vc_perc_c <- as.numeric(scale(dat$vc_perc, scale = FALSE)) 
+dat$urban_z <- as.numeric(scale(dat$urban_score))
+dat$GP_z <- as.numeric(scale(dat$GP))
+dat$female_z <- as.numeric(scale(dat$female))
+dat$white_z <- as.numeric(scale(dat$white))
+
 
 #### Run models: loop over outcomes ####
 n=1
