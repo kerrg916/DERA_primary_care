@@ -129,14 +129,6 @@ for(a in cols) {
   ) )%>%
     mutate(dera=a)
   
-  p1<-ggplot(pred,
-             aes(score,estimate/patients)) +
-    geom_line() +
-    geom_ribbon(aes(ymin = conf.low/patients,
-                    ymax = conf.high/patients),
-                alpha = 0.2) +
-    theme_bw()
-  
   
   
   # marginal effects: average over estimated ICB-specific slopes
@@ -147,17 +139,11 @@ for(a in cols) {
     re.form = NULL
   ) )%>%
     mutate(dera=a)
-  p2<-ggplot(pred_icb, aes(score, estimate/patients, colour=ICB_NAME, fill=ICB_NAME)) +
-    geom_line(size=1) +
-    theme_bw() +
-    theme(legend.position="none")
-  
+
   predsa[[n]] <- pred
   predsi[[n]] <- pred_icb
   
-  print(p1)
-  print(p2)
-  
+
   # random effects
   re <- as.data.frame(ranef(mod2)$cond$ICB_NAME)
   re$ICB_NAME <- rownames(re)
